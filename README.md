@@ -1,14 +1,23 @@
-# Trinetraa — PredBelt: Intelligent Conveyor Belt Health Monitoring
+# Belt Joint Rupture and Conveyor Belt Damages in Iron Ore Mining Industry: Intelligent Monitoring and Prediction of Conveyor Belt Joint Rupture and Damages in Iron Ore Mining Industry
+
+### PredBelt – Intelligent Conveyor Anomaly Detector & Predictor
 
 [![SIH 2026](https://img.shields.io/badge/SIH_2026-PS_SIH26008-0b5394)](#problem-statement)
 [![Theme](https://img.shields.io/badge/Theme-Smart_Automation-1f6feb)](#problem-statement)
 [![Category](https://img.shields.io/badge/Category-Hardware-2ea043)](#problem-statement)
+[![Status](https://img.shields.io/badge/Evaluation-Under_SIH_Inspection-d97706)](#scope--honest-disclosures)
 [![Live Digital Twin](https://img.shields.io/badge/Live_Demo-Digital_Twin-0ea5e9)](https://trinetraa-predbelt.lovable.app/)
 [![Hardware Demo](https://img.shields.io/badge/YouTube-Hardware_Prototype-ff0000?logo=youtube&logoColor=white)](https://www.youtube.com/watch?v=JYtppd1aMqA)
 
-> **Team `_Trinetraa_` · Team ID: `161751` · Prototype Cost Tier: `~₹11,500`**
+> **Team Name:** `_Trinetraa_` · **Team ID:** `161751` · **Smart India Hackathon 2026 | Problem Statement: `SIH26008`**
 
-**PredBelt** is a low-cost, retrofit-friendly predictive maintenance prototype for conveyor belt systems in iron-ore mining and bulk material handling. It combines a custom-trained **Ultralytics YOLO / NCNN** computer vision detector, **ESP32 multimodal sensor telemetry** (temperature, acoustic level, motor speed, IR pass count), **progressive pass-based degradation scoring** in SQLite, a **Raspberry Pi 4B Edge HMI (Streamlit)**, and an interactive **Digital Twin web dashboard**.
+---
+
+## Project Overview
+
+Conveyor belt damage — including cuts and splice failures — can lead to unexpected downtime, costly repairs, and operational risks in mining and material-handling environments. **PredBelt** is an affordable, AI-powered conveyor belt monitoring prototype designed to detect visible belt damage, integrate physical sensor monitoring, and support earlier, more informed inspection and maintenance decisions.
+
+**Objective:** To develop an affordable prototype (`~₹11,500` prototype tier) that combines computer vision and sensor-based monitoring to identify conveyor belt anomalies and support condition-based maintenance decisions.
 
 ---
 
@@ -18,6 +27,7 @@
 | --- | --- |
 | **Live Digital Twin Dashboard** | [trinetraa-predbelt.lovable.app](https://trinetraa-predbelt.lovable.app/) |
 | **Hardware Prototype Demo Video** | [Watch on YouTube (`youtu.be/JYtppd1aMqA`)](https://www.youtube.com/watch?v=JYtppd1aMqA) |
+| **Hardware Prototype BOM** | [`docs/HARDWARE_BOM.md`](./docs/HARDWARE_BOM.md) |
 | **Competitive Benchmark** | [Markdown Summary](./docs/COMPETITIVE_BENCHMARK.md) · [PDF Slide](./docs/competitive-benchmark.pdf) |
 | **Business Model Canvas & Feasibility** | [Markdown Summary](./docs/BUSINESS_MODEL_CANVAS.md) · [PDF Slide](./docs/business-model-canvas.pdf) |
 | **Core Edge AI, Models & HMI** | [`codebase/`](./codebase) |
@@ -28,10 +38,29 @@
 ## Problem Statement
 
 - **Problem Statement ID:** `SIH26008`
-- **Title:** *Belt Joint Rupture and Conveyor Belt Damages in Iron Ore Mining Industry: Intelligent Monitoring and Prediction of Conveyor Belt Joint Rupture and Damages in Iron Ore Mining Industry.*
+- **Official Title:** *Belt Joint Rupture and Conveyor Belt Damages in Iron Ore Mining Industry: Intelligent Monitoring and Prediction of Conveyor Belt Joint Rupture and Damages in Iron Ore Mining Industry.*
 - **Theme:** Smart Automation
 - **Category:** Hardware
 - **Team Name:** `_Trinetraa_` · **Team ID:** `161751`
+
+---
+
+## Key Features
+
+- **AI-Based Defect Detection:** Uses computer vision (`YOLOv8n`) to identify visible conveyor belt anomalies across 4 classes: `healthy_belt`, `splice_open`, `edge_cut`, and `center_cut`.
+- **Edge AI Processing:** Deploys the trained vision model on a **Raspberry Pi 4 Model B (8 GB)** via **NCNN** for local, low-latency inference (with PyTorch `.pt` fallback).
+- **Sensor Monitoring:** Integrates physical sensors (temperature, acoustic level, motor speed, and IR pass-count proximity sensing) to collect machine-condition data.
+- **Real-Time Monitoring:** Provides a live camera feed, bounding-box detection results, health condition status, and SQLite-backed event history.
+- **Predictive Maintenance Direction:** Combines visual and sensor evidence across belt passes via progressive degradation scoring and trend analysis to support earlier inspection and maintenance decisions.
+
+---
+
+## Technology Stack & Hardware Summary
+
+- **Compute & Vision:** Raspberry Pi 4 Model B (8 GB), `YOLOv8n`-based computer vision (`Ultralytics 8.4.147`), OpenCV, and NCNN
+- **Application & Data:** Python, **Streamlit** (Edge HMI committed in [`codebase/app.py`](./codebase/app.py)), SQLite (`WAL` mode), React 19 + TypeScript + TanStack Start (Digital Twin simulation in [`dashboard/`](./dashboard))
+- **Embedded Sensors & Control Hardware:** USB webcam, DHT11 (temperature/humidity), LM358 sound sensor, IR proximity sensor, L298N motor driver, 500 RPM geared DC motor, 0.96-inch I2C OLED display (listing: SSD1315)
+- **Full Bill of Materials & Assembly Supplies:** See [`docs/HARDWARE_BOM.md`](./docs/HARDWARE_BOM.md) (power supplies, Samsung EVO Select 32 GB microSD, hard-cloth stitched belt, brackets, rollers, and assembly materials).
 
 ---
 
@@ -39,9 +68,9 @@
 
 ```text
 _Trinetraa_Livedashboard/
-├── codebase/     # Edge AI pipeline, trained YOLO/NCNN models, ESP32 serial ingestion, SQLite, Streamlit HMI & tests
+├── codebase/     # Edge AI pipeline, trained YOLO/NCNN models, serial telemetry, SQLite, Streamlit HMI & tests
 ├── dashboard/    # Interactive Digital Twin web simulation (React 19 + TypeScript + TanStack Start)
-├── docs/         # Competitive Benchmark & Business Model Canvas (PDF + Markdown)
+├── docs/         # Hardware BOM, Competitive Benchmark & Business Model Canvas (PDF + Markdown)
 ├── .gitignore    # Excludes virtualenvs, secrets, runtime SQLite DBs, logs, and build artifacts
 └── README.md     # Project overview, architecture, benchmarks, references & evaluation guide
 ```
@@ -55,7 +84,7 @@ The HMI never opens the camera or serial port directly. A single background `eng
 ```mermaid
 flowchart LR
     CAM["USB Webcam<br/>camera.py (5 fps)"] --> YOLO["YOLO / NCNN Detector<br/>yolo_detector.py"]
-    ESP["ESP32 Sensors<br/>(Temp, Sound, RPM, IR Pass)"] --> TEL["Serial JSON Validator<br/>telemetry.py (115200 baud)"]
+    ESP["Embedded Sensor Node<br/>(Temp, Sound, RPM, IR Pass)"] --> TEL["Serial JSON Validator<br/>telemetry.py (115200 baud)"]
     YOLO --> ENG["Background Pipeline<br/>engine.py (1 infer/s)"]
     TEL --> ENG
     ENG --> DEG["Degradation Scorer<br/>degradation.py (EMA + slope)"]
@@ -68,7 +97,7 @@ flowchart LR
 
 ## Trained Defect Detection Model
 
-Located under [`codebase/models/`](./codebase/models), ready for both desktop PyTorch fallback and **Raspberry Pi 4B** NCNN edge inference:
+Located under [`codebase/models/`](./codebase/models), supporting both desktop PyTorch fallback and **Raspberry Pi 4 Model B** NCNN edge inference:
 
 | Artifact | Format | Size | Purpose |
 | --- | --- | --- | --- |
@@ -83,7 +112,7 @@ Located under [`codebase/models/`](./codebase/models), ready for both desktop Py
   - `3: center_cut` — longitudinal / central belt cut (weight `90.0`, severity `HIGH`)
 - **Alignment Verified:** `config.py`, `yolo_detector.py`, `telemetry.py`, and the contract test in `tests/test_core.py` are locked to these exact class names and `640` input resolution.
 
-> *Class weights and alert thresholds in `config.py` are prototype defaults to be calibrated on the target industrial rig.*
+> *License & prototype note:* Export metadata lists Ultralytics **AGPL-3.0**. Class weights and alert thresholds in `config.py` are prototype defaults to be calibrated on the target industrial rig.
 
 ---
 
@@ -93,7 +122,7 @@ Full comparison: [`docs/COMPETITIVE_BENCHMARK.md`](./docs/COMPETITIVE_BENCHMARK.
 
 | Feature | **PredBelt (Ours)** | Fenner Dunlop EagleEye | Continental SpliceProtect | ABB Conveyor Instrumentation |
 | --- | --- | --- | --- | --- |
-| **Detection Method** | Vision (YOLO) + acoustic + motion fusion | Steel-cord sensors + inductive loop rip detection | Magnetic markers, splice elongation | Drive / PLC-based condition monitoring |
+| **Detection Method** | Vision (YOLOv8n) + acoustic + motion fusion | Steel-cord sensors + inductive loop rip detection | Magnetic markers, splice elongation | Drive / PLC-based condition monitoring |
 | **Target Belt Type** | Hard-friction fabric belt (rubber / denim-equivalent) | Steel-cord belts only | Steel-cord belts only | General industrial |
 | **Early-Warning Logic** | Detection + Trend (Progressive Degradation Scoring) | Real-time anomaly threshold | Elongation threshold vs. baseline | Threshold-based alarms |
 | **Approx. Cost Tier** | **~₹11,500** *(prototype)* | Enterprise — custom quoted | Enterprise — custom quoted | Enterprise — custom quoted |
@@ -111,24 +140,6 @@ Full comparison: [`docs/COMPETITIVE_BENCHMARK.md`](./docs/COMPETITIVE_BENCHMARK.
 - **Heartbeat & safety separation:** Silence > 3 s marks telemetry `STALE`; > 5 s raises `COMMUNICATION FAULT`. Motor-stop serial commands (`{"cmd":"MOTOR_STOP"}`) stay behind `ENABLE_STOP_COMMAND=0` by default (advisory only unless firmware implements independent failsafe handling).
 - **Bounded offline persistence:** SQLite runs in `WAL` mode with automatic pruning (`MAX_ROWS_PER_TABLE = 5000`), keeping logging active without Wi-Fi.
 - **Hardened controls:** Optional `ADMIN_PASSWORD` locks mode switching, demo reset, and stop-latch acknowledgement using constant-time `hmac.compare_digest`. Zero secrets or runtime DBs are committed.
-
----
-
-## Impact & Risk Mitigation
-
-Condensed from our SIH submission & [`docs/BUSINESS_MODEL_CANVAS.md`](./docs/BUSINESS_MODEL_CANVAS.md):
-
-- **Maintenance Crew:** Targeted, explainable alerts reduce manual inspection time and pinpoint damaged passes.
-- **Plant / Shift Supervisors:** Early warnings turn unplanned emergency stoppages into scheduled maintenance windows.
-- **Mining Operations Management:** Reduced downtime, material spillage, and repair cost from avoidable belt breakages.
-- **Workers Near Conveyors:** Lower injury risk from sudden, unpredicted belt failures.
-
-| Risk | Mitigation |
-| --- | --- |
-| **Data Gaps** (limited real mine failure data) | Lab-created defects on the scaled test rig + synthetic augmentation |
-| **Model Reliability** (dust, lighting, vibration) | Multimodal fusion + fault-safe sensor/vision handling + Digital Twin cross-check |
-| **Operational Trust** | Explainable condition scores, clear `NORMAL / WARNING / CRITICAL` stages, trend direction & operator ack |
-| **Legacy SCADA/PLC Integration** | Modular design with planned Modbus / OPC UA connectivity |
 
 ---
 
@@ -154,8 +165,8 @@ pip install pytest
 pytest -v codebase/tests
 ```
 
-**LIVE Hardware Mode (Raspberry Pi 4B + ESP32 + USB Camera):**  
-See [`codebase/README.md`](./codebase/README.md) for the ESP32 JSON serial contract, `requirements-ai.txt`, `systemd` service setup, and Cloudflare Tunnel instructions.
+**LIVE Hardware Mode (Raspberry Pi 4B + Sensor Node + USB Camera):**  
+See [`codebase/README.md`](./codebase/README.md) for the serial JSON contract, `requirements-ai.txt`, `systemd` service setup, and Cloudflare Tunnel instructions.
 
 ### 2. Digital Twin Web Dashboard (`dashboard/`)
 
@@ -171,19 +182,21 @@ Use **Power Supply → ON**, click **▶ Start Conveyor**, vary load profiles, a
 
 ---
 
-## Scope & Honest Disclosures (Implemented MVP vs. Planned Vision)
+## Scope & Honest Disclosures
+
+> **SIH 2026 Status:** Prototype submission is currently **under SIH evaluation**; no selection or results have been released yet.
 
 | Capability | Status in This Repository |
 | --- | --- |
 | Custom-trained 4-class defect detector (`SIH26008_FINAL_best`, PyTorch + NCNN) | **Implemented** (`codebase/models/`) |
-| Real-time webcam + ESP32 serial JSON pipeline with SQLite WAL logging | **Implemented** (`codebase/`) |
+| Real-time webcam + serial JSON telemetry pipeline with SQLite WAL logging | **Implemented** (`codebase/`) |
 | Pass-based EMA degradation score + least-squares trend (`INCREASING` / `STABLE` / `DECREASING`) | **Implemented** (`codebase/degradation.py`) |
 | Fault-safe UI separation, sensor fault handling, and unit/contract tests | **Implemented** (`codebase/`) |
 | Interactive Digital Twin walkthrough UI | **Live simulation** ([link](https://trinetraa-predbelt.lovable.app/)) & [`dashboard/`](./dashboard) |
+| Physical rig BOM (RPi 4B 8 GB, DHT11, LM358, IR, L298N, 500 RPM motor, SSD1315 OLED) | **Documented** ([`docs/HARDWARE_BOM.md`](./docs/HARDWARE_BOM.md)) |
 | Conceptual `65% vs 95%` card inside `dashboard/` | **Illustrative UI placeholder** (not a measured model benchmark) |
-| Physics-based Paris-law crack-growth & RUL / replacement-date estimator | **Planned / pitch-deck roadmap** (not implemented in `codebase/` yet) |
-| On-site OLED display driver, DHT11 humidity, SMS/email alerts, maintenance calendar | **Planned / pitch-deck roadmap** (not implemented in `codebase/` yet) |
-| Industrial sensors (MPU6050, DS18B20, INMP441, HX711, thermal camera) & Modbus/OPC UA | **Roadmap** |
+| Microcontroller firmware, SSD1315 OLED driver, DHT11 humidity logging | **Not yet committed in `codebase/`** |
+| Physics-based Paris-law crack-growth / RUL estimator, SMS/email alerts, Modbus/OPC UA | **Planned roadmap** |
 
 ---
 
