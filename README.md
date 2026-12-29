@@ -19,6 +19,12 @@
 * **[Competitive Benchmark](docs/COMPETITIVE_BENCHMARK.md)** — PredBelt vs. Fenner Dunlop EagleEye, Continental SpliceProtect & ABB
 * **[Business Model Canvas](docs/BUSINESS_MODEL_CANVAS.md)** — Deployment, Revenue & Mining Integration Strategy
 
+## Working Hardware Prototype
+
+![PredBelt physical conveyor belt prototype rig with Raspberry Pi 4B, USB webcam, IR proximity sensor, DHT11, LM358 sound sensor, OLED display, L298N driver, and geared DC motor](docs/media/hardware-prototype.jpg)
+
+*Scaled `60 cm × 17 cm` conveyor rig showing the stitched/zippered splice joint and belt defect patch, Raspberry Pi 4 Model B, USB webcam, IR proximity sensor, DHT11 temperature/humidity sensor, sound sensor module, 0.96″ I2C OLED display, L298N motor driver, and geared DC drive motor.*
+
 ---
 
 ## High-Resolution System Architecture

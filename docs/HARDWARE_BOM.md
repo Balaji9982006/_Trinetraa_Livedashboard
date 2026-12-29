@@ -4,6 +4,8 @@
 > **Team `_Trinetraa_` (ID: `161751`) · Solution: PredBelt**  
 > **Prototype Rig:** `60 cm × 17 cm` scaled stitched-belt conveyor rig · **Reported Full Prototype Total:** **`₹22,176`**
 
+![PredBelt scaled conveyor hardware prototype](media/hardware-prototype.jpg)
+
 > *Cost reconciliation note:* `docs/competitive-benchmark.pdf` (submitted summary slide) cites `~₹11,500` for the core electronics/prototype tier, while the full lab-rig build total (including mechanical frame, rollers, assembly, power supplies, and spares) is **`₹22,176`**. Only unit prices explicitly recorded by the team are listed below — unitemized components are not estimated or fabricated.
 
 ---
