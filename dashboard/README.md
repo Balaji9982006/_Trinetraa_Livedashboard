@@ -1,29 +1,31 @@
-# Welcome to your Lovable project
+# Trinetraa Digital Twin Dashboard (`dashboard/`)
 
-This project was built with [Lovable](https://lovable.dev).
+Interactive web-based conveyor belt monitoring and **Digital Twin** simulation built with React 19, TypeScript, TanStack Start, Vite, and Tailwind CSS.
 
-## Build with Lovable
+> **Simulation Notice:** Sensor telemetry (temperature, sound), defect detection events, and the conceptual Physical vs. Digital Twin comparison card (`65%` vs. `95%`) in this UI are **browser-side simulations** for workflow demonstration. The live YOLOv8/NCNN detector, ESP32 serial ingestion, SQLite logging, and Streamlit HMI reside in [`../codebase/`](../codebase).
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+## Features
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+- Synchronized **Physical Conveyor Belt** and **Digital Twin** animations (0–10 m, AI camera checkpoint at 7 m)
+- Expandable **Inject Defect** control for all three fault classes (*Splice Open*, *Edge Cut*, *Center Cut*) with auto-halt on detection
+- Power supply interlock (`ON` / `OFF`), load profile switcher (*Low*, *Normal*, *High*, *No Load*), simulated temperature (`°C`) and sound (`dB`) meters
+- Live 8-stage **Process Block Diagram** and timestamped `info` / `edge` / `cloud` telemetry log feed
 
-## Development
+## Local Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+```bash
+npm install   # or: bun install
+npm run dev   # or: bun run dev
 ```
 
-## Built with
+| Script | Purpose |
+| --- | --- |
+| `npm run dev` | Start development server |
+| `npm run build` | Build production bundle |
+| `npm run preview` | Preview production build |
+| `npm run test` | Run Vitest suite |
+| `npm run lint` | Run ESLint |
 
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
+## Note on External Asset Reference
+
+`src/assets/splice.jpg.asset.json` references a hosted asset path used for the *Splice Open* visual marker during simulation. For offline or standalone builds, replace it with a local image under `public/`.
