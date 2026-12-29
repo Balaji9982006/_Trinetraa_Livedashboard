@@ -13,6 +13,12 @@
 > **Team `_Trinetraa_` · Team ID: `161751` · SIH26008 (Smart Automation · Hardware)**  
 > **Status:** Prototype submitted & currently under SIH 2026 evaluation (no results released yet).
 
+### 📂 Key Evaluation Documents
+
+* **[Hardware Bill of Materials & Industrial Upgrade Path](docs/HARDWARE_BOM.md)** — ₹22,176 Lab Prototype BOM + NMDC Industrial Pilot Sensor Mapping
+* **[Competitive Benchmark](docs/COMPETITIVE_BENCHMARK.md)** — PredBelt vs. Fenner Dunlop EagleEye, Continental SpliceProtect & ABB
+* **[Business Model Canvas](docs/BUSINESS_MODEL_CANVAS.md)** — Deployment, Revenue & Mining Integration Strategy
+
 ---
 
 ## High-Resolution System Architecture
