@@ -1,9 +1,9 @@
-# Trinetraa — Predbelt: Intelligent Conveyor Belt Digital Twin
+# Trinetraa — Predbelt: Intelligent Conveyor Belt Health Monitoring
 
 > **Smart India Hackathon (SIH) 2026 · Problem Statement ID: 26008**  
-> **Domain:** Smart Monitoring & Predictive Maintenance
+> **Domain:** Smart Monitoring, Edge AI & Predictive Maintenance
 
-**Trinetraa Predbelt** is an AI-oriented predictive maintenance and digital twin platform designed to monitor conveyor belt health, detect belt anomalies early, and support condition-based maintenance. It combines a real-time **Digital Twin Live Dashboard** with an extensible repository layout for edge AI, sensor ingestion, and cloud alerting integrations.
+**Trinetraa Predbelt** is an end-to-end predictive maintenance prototype for conveyor belt systems. It detects visible belt defects with a custom-trained **Ultralytics YOLO / NCNN** computer vision model, fuses **ESP32 sensor telemetry** (temperature, acoustic level, motor speed, IR pass count), tracks **progressive pass-based degradation** in SQLite, and presents both an **Edge HMI (Streamlit)** and an interactive **Digital Twin web dashboard (React + TanStack Start)**.
 
 ---
 
@@ -11,127 +11,124 @@
 
 ```text
 _Trinetraa_Livedashboard/
-├── dashboard/    # Live React + TanStack Start Digital Twin web dashboard
-├── codebase/     # Reserved for core Edge AI, IoT/firmware, and backend codebase
-└── README.md     # Project overview, architecture, and setup guide
+├── codebase/     # Edge AI pipeline, trained YOLO/NCNN models, ESP32 telemetry, SQLite, Streamlit HMI & tests
+├── dashboard/    # Interactive Digital Twin web simulation (React 19 + TypeScript + TanStack Start)
+├── .gitignore    # Excludes virtualenvs, secrets, runtime SQLite DBs, logs, and build artifacts
+└── README.md     # Project overview, architecture, and evaluation guide
 ```
 
-| Directory | Status | Description |
+| Directory | Role | Status |
 | --- | --- | --- |
-| [`dashboard/`](./dashboard) | Active | Interactive web-based conveyor belt monitoring dashboard and synchronized Digital Twin simulation built with React, TypeScript, TanStack Start, Vite, and Tailwind CSS. |
-| [`codebase/`](./codebase) | Reserved | Dedicated folder for upcoming hardware/sensor firmware, computer vision & Edge AI models, and backend/cloud telemetry services. |
+| [`codebase/`](./codebase) | **Core Prototype System** — Python background engine, trained defect detector (`.pt` + NCNN), ESP32 JSON-over-serial ingestion, degradation scoring, safety heartbeat monitor, SQLite WAL storage, Streamlit HMI, and `pytest` suite | Runnable in `DEMO` (no hardware) and `LIVE` (ESP32 + USB camera + Pi 4B) modes |
+| [`dashboard/`](./dashboard) | **Digital Twin Visualization** — Browser-based synchronized physical-belt & virtual-replica interface for stakeholder walkthroughs and fault-injection demos | Runnable standalone with Node.js or Bun |
 
 ---
 
-## System Architecture & Process Flow
+## System Architecture (`codebase/`)
 
-The dashboard models an 8-stage end-to-end predictive maintenance pipeline reflected live in the **Process Block Diagram** view:
+The HMI never opens the camera or serial port directly. A single background `engine.py` thread runs the **DETECT → LOCALIZE → TRACK → ASSESS → TREND → ACT** pipeline and exposes read-only state snapshots to the UI:
 
 ```mermaid
 flowchart LR
-    A["1. Power Supply<br/>(ON / OFF)"] --> B["2. Drive Motor<br/>(Running / Idle)"]
-    B --> C["3. Ore Loading<br/>(Low / Normal / High / None)"]
-    C --> D["4. Conveyor Belt<br/>(0–10 m)"]
-    D --> E["5. Sensors<br/>(Temperature & Sound)"]
-    E --> F["6. AI Camera<br/>(7 m Checkpoint)"]
-    F --> G["7. Edge Processing<br/>(Defect Detection)"]
-    G --> H["8. Cloud & Alerts<br/>(Future Integration)"]
+    CAM["USB Webcam<br/>camera.py (5 fps)"] --> YOLO["YOLO / NCNN Detector<br/>yolo_detector.py"]
+    ESP["ESP32 Sensors<br/>(Temp, Sound, RPM, IR Pass)"] --> TEL["Serial JSON Validator<br/>telemetry.py (115200 baud)"]
+    YOLO --> ENG["Background Pipeline<br/>engine.py (1 infer/s)"]
+    TEL --> ENG
+    ENG --> DEG["Degradation Scorer<br/>degradation.py (EMA + slope)"]
+    ENG --> SAF["Heartbeat & Safety Latch<br/>safety.py"]
+    ENG --> DB["SQLite (WAL, bounded)<br/>database.py"]
+    ENG --> UI["Streamlit HMI<br/>app.py (read-only snapshot)"]
 ```
 
 ---
 
-## Key Features (Live Dashboard)
+## Trained Defect Detection Model
 
-The current interactive prototype inside [`dashboard/`](./dashboard) includes:
+Located under [`codebase/models/`](./codebase/models), ready for both desktop PyTorch fallback and **Raspberry Pi 4B** NCNN inference:
 
-- **Physical Conveyor Belt Simulation (0–10 m):** Animated 3D-perspective conveyor visualization with load-dependent ore spawning and an AI camera checkpoint at the **7 m mark**.
-- **Synchronized Digital Twin (Virtual Replica):** Mirrors belt movement, item positions, live object count, belt speed (`1.0 m/s` running / `0.0 m/s` idle), and fault counters in real time.
-- **Defect Injection & Auto-Halt Workflow:** Expandable **Inject Defect** control supporting three conveyor fault scenarios:
-  - **Splice Open**
-  - **Edge Cut**
-  - **Center Cut**  
-  When an injected defect reaches the 7 m AI camera checkpoint, the system logs an `EDGE AI` detection event, raises a simulated maintenance alert, and halts the conveyor belt until reset.
-- **Power Supply & Condition Monitoring Meters:**
-  - Main power toggle (`ON` / `OFF`) with interlock preventing motor start when unpowered or faulted.
-  - Simulated **Belt Temperature** (`°C`, 20–100 °C scale: *Normal* / *Warm* / *Critical*).
-  - Simulated **Sound Detection** (`dB`, 0–100 dB scale: *Normal* / *Elevated* / *Abnormal*).
-- **Load Profile & Twin Controls:** Start/Stop conveyor, switch between *Low*, *Normal*, *High*, and *No Load* profiles, and perform full system reset.
-- **Detection Accuracy Comparison Panel:** Illustrative comparison card contrasting physical inspection conditions vs. digital twin sensor visibility (`65%` vs. `95%` conceptual visualization in the prototype).
-- **Real-Time Telemetry Log Feed:** Timestamped console categorizing `info`, `edge` (Edge AI), and `cloud` (alert/fault) events.
+| Artifact | Format | Size | Purpose |
+| --- | --- | --- | --- |
+| `SIH26008_FINAL_best_ncnn_model/` | NCNN (`model.ncnn.bin` + `.param`) | ~12.1 MB | Primary edge deployment target |
+| `SIH26008_FINAL_best.pt` | PyTorch (`Ultralytics 8.4.147`) | ~6.2 MB | Desktop/GPU fallback |
 
-> **Prototype Note:** Sensor readings, defect detection triggers, and cloud alert logs in `dashboard/` are currently **simulated in-browser** to demonstrate the operational workflow and Digital Twin UX. Live hardware telemetry, trained computer vision inference, and cloud backend services are designated for integration under `codebase/`.
+- **Task:** Object detection (`imgsz: 640 × 640`, 3-channel RGB, `stride: 32`)
+- **Classes (from [`metadata.yaml`](./codebase/models/SIH26008_FINAL_best_ncnn_model/metadata.yaml)):**
+  - `0: healthy_belt` — normal belt / splice surface (weight `0.0`, severity `NONE`)
+  - `1: splice_open` — opening / damaged belt splice (weight `55.0`, severity `MEDIUM`)
+  - `2: edge_cut` — tear or cut along belt edge (weight `70.0`, severity `HIGH`)
+  - `3: center_cut` — longitudinal / central belt cut (weight `90.0`, severity `HIGH`)
+- **Alignment Verified:** `config.py`, `yolo_detector.py`, `telemetry.py`, and the automated contract test in `tests/test_core.py` are locked to these exact class names and `640` input resolution.
+
+> *Model class weights and alert thresholds in `config.py` are prototype defaults meant to be calibrated on the target industrial rig.*
 
 ---
 
-## Tech Stack (`dashboard/`)
+## Fault-Tolerant Engineering Highlights
 
-- **Framework:** [TanStack Start](https://tanstack.com/start) & [TanStack Router](https://tanstack.com/router) (SSR-capable React framework)
-- **UI & Visualization:** React 19, TypeScript 5.8, Tailwind CSS v4, Radix UI / shadcn-ui, Lucide Icons, Recharts
-- **State & Data:** TanStack React Query, React Hook Form, Zod
-- **Build & Quality Tooling:** Vite 8, Vitest, Testing Library, ESLint, Prettier
+- **Never masks sensor failures as normal:** Missing fields report `N/A`; `NaN`, out-of-range values, or device `"FAULT"` flags become `FAULT` and contribute `0` points to the degradation score (rendering visible gaps in sensor plots).
+- **Vision-gap honesty:** If the camera disconnects or YOLO fails during a belt pass, that pass is explicitly **not scored** and recorded in `system_events`.
+- **Source isolation:** `DEMO` and `LIVE` records are tagged with `source` in every SQLite table and never mixed.
+- **Heartbeat & safety separation:** Telemetry silence > 3 s marks data `STALE`; > 5 s raises `COMMUNICATION FAULT`. Motor-stop serial commands (`{"cmd":"MOTOR_STOP"}`) are gated behind `ENABLE_STOP_COMMAND=0` by default (advisory mode unless firmware implements independent failsafe handling).
+- **Bounded offline persistence:** SQLite runs in `WAL` mode with automatic pruning (`MAX_ROWS_PER_TABLE = 5000`), keeping logging operational even without Wi-Fi.
+- **Remote access hardening:** Optional `ADMIN_PASSWORD` locks mode switching, demo reset, and stop-latch acknowledgement using constant-time `hmac.compare_digest`. No real secrets or runtime DBs are committed.
 
 ---
 
-## Getting Started (Local Development)
+## Quick Start (Evaluation Guide)
 
-### Prerequisites
-- [Node.js](https://nodejs.org/) (v20+ recommended) with `npm`, **or** [Bun](https://bun.sh/) (a `bun.lock` lockfile is included).
-
-### Run the Dashboard
+### 1. Core Edge AI & HMI (`codebase/` — DEMO Mode, No Hardware Required)
 
 ```bash
-# 1. Clone the repository
-git clone https://github.com/Balaji9982006/_Trinetraa_Livedashboard.git
-cd _Trinetraa_Livedashboard/dashboard
-
-# 2. Install dependencies
-npm install
-# or: bun install
-
-# 3. Start the development server
-npm run dev
-# or: bun run dev
+cd codebase
+python -m venv .venv
+# Windows: .venv\Scripts\activate   |   Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+# Copy .env.example to .env (defaults to APP_MODE=DEMO)
+streamlit run app.py
 ```
 
-### Available Scripts
+Open `http://localhost:8501`. You will see live simulated belt passes progressing from `NORMAL` → `WARNING` → `CRITICAL`, the degradation trend plot, fault localization, and the `inject temperature sensor fault` toggle.
 
-Run these commands inside `dashboard/`:
+**Run the automated unit & model-contract tests:**
 
-| Command | Description |
+```bash
+pip install pytest
+pytest -v codebase/tests
+```
+
+**LIVE Hardware Mode (Raspberry Pi 4B + ESP32 + USB Camera):**  
+See [`codebase/README.md`](./codebase/README.md) for the ESP32 JSON serial contract, `requirements-ai.txt`, `systemd` service setup, and Cloudflare Tunnel configuration.
+
+### 2. Digital Twin Web Dashboard (`dashboard/`)
+
+```bash
+cd dashboard
+npm install   # or: bun install
+npm run dev   # or: bun run dev
+```
+
+Use **Power Supply → ON**, click **▶ Start Conveyor**, vary load profiles, and open **⚠ Inject Defect** (*Splice Open* / *Edge Cut* / *Center Cut*) to watch the synchronized Digital Twin halt automatically at the 7 m AI camera checkpoint.
+
+---
+
+## Scope & Honest Disclosures
+
+| Capability | Status |
 | --- | --- |
-| `npm run dev` | Start the Vite development server |
-| `npm run build` | Build the production bundle |
-| `npm run preview` | Preview the production build locally |
-| `npm run test` | Run unit tests with Vitest |
-| `npm run lint` | Run ESLint across the dashboard project |
-| `npm run format` | Format code with Prettier |
+| Custom-trained 4-class defect detector (`SIH26008_FINAL_best`, PyTorch + NCNN) | **Included** |
+| Real-time webcam + ESP32 serial JSON pipeline with SQLite WAL logging | **Implemented** (`codebase/`) |
+| Pass-based EMA degradation score + least-squares trend (`INCREASING` / `STABLE` / `DECREASING`) | **Implemented** (`codebase/degradation.py`) |
+| Fault-safe UI separation, sensor fault handling, and unit/contract tests | **Implemented** (`codebase/`) |
+| Interactive Digital Twin walkthrough UI | **Simulated in-browser** (`dashboard/`) |
+| Conceptual `65% vs 95%` card inside `dashboard/` | **Illustrative UI placeholder** (not a measured model benchmark) |
+| Rupture date prediction / RUL / certified industrial safety | **Not claimed / out of MVP scope** |
+| Additional industrial sensors (MPU6050, DS18B20, INMP441, HX711, thermal camera, PLC/SCADA) | **Roadmap** |
 
 ---
 
-## Evaluation Walkthrough (For Judges & Faculty)
+## Automated Verification Run
 
-1. Open the running dashboard (`npm run dev` → local URL shown in terminal).
-2. Switch **Power Supply** to **ON**.
-3. Click **▶ Start Conveyor** and observe both the Physical Belt and Digital Twin running in sync along with temperature and sound telemetry changes.
-4. Vary load levels (**Low / Normal / High / Remove Load**) to observe responsive telemetry and item density.
-5. Open **⚠ Inject Defect** and select **Splice Open**, **Edge Cut**, or **Center Cut**.
-6. Watch the fault pass the **7 m AI Camera** mark — the system logs an Edge AI detection, raises a simulated maintenance alert, and halts the belt automatically.
-7. Click **🔄 Reset System** to clear fault flags and resume operation.
+- `python -m py_compile` across all 11 Python modules in `codebase/` — **passed**
+- `python -m pytest -v codebase/tests` — **5/5 passed** (`parse_errors`, `missing_and_fault_never_look_normal`, `score_progression_and_trend`, `failed_sensor_adds_nothing`, `config_matches_ncnn_model_metadata`)
 
----
-
-## Roadmap
-
-- [x] Interactive Physical Belt & synchronized Digital Twin simulation (`dashboard/`)
-- [x] Defect injection menu (*Splice Open*, *Edge Cut*, *Center Cut*) with auto-halt flow
-- [x] Live process block diagram and categorized telemetry log stream
-- [ ] Hardware sensor ingestion pipeline (temperature, acoustic/vibration, PLC/motor status) under `codebase/`
-- [ ] Real-time computer vision / Edge AI inference integration at camera checkpoints
-- [ ] Cloud backend, persistent telemetry storage, and automated maintenance ticketing alerts
-
----
-
-## Project Context
-
-Developed for **Smart India Hackathon (SIH) 2026 — Problem Statement ID: 26008**.  
-This repository tracks the live dashboard prototype and prepares the structure for full-stack hardware/AI integration.
+*(Frontend `dashboard/` build/test was not executed in this environment because `node_modules` is not pre-installed locally.)*

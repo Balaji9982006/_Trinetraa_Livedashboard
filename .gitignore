@@ -1,0 +1,35 @@
+# Environments & secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Runtime data & logs
+codebase/data/*.db*
+codebase/logs/*.log*
+*.db-shm
+*.db-wal
+
+# Node / frontend builds
+node_modules/
+dist/
+dist-ssr/
+.output/
+.vinxi/
+.tanstack/
+.nitro/
+.wrangler/
+.dev.vars
+
+# Editors & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
