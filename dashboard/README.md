@@ -1,13 +1,15 @@
-# Trinetraa Digital Twin Dashboard (`dashboard/`)
+# Trinetraa PredBelt Digital Twin Dashboard (`dashboard/`)
 
-Interactive web-based conveyor belt monitoring and **Digital Twin** simulation built with React 19, TypeScript, TanStack Start, Vite, and Tailwind CSS.
+Standalone, offline-resilient **Digital Twin** simulation built with React 19, TypeScript, TanStack Start, Vite, and Tailwind CSS.
 
-> **Simulation Notice:** Sensor telemetry (temperature, sound), defect detection events, and the conceptual Physical vs. Digital Twin comparison card (`65%` vs. `95%`) in this UI are **browser-side simulations** for workflow demonstration. The live YOLOv8/NCNN detector, ESP32 serial ingestion, SQLite logging, and Streamlit HMI reside in [`../codebase/`](../codebase).
+> **Offline Replay Notice:** Sensor telemetry (temperature, sound), **Splice ID (`J-01`)**, analytical Paris' Law **da/dN / RUL** indicators, **Safety Relay** state, and the conceptual Physical vs. Digital Twin comparison card (`65%` vs. `95%`) are **browser-side simulations** so evaluators can test the UI without connecting a Raspberry Pi 4B. Live YOLOv8n/NCNN inference, serial telemetry parsing, SQLite WAL storage, Paris' Law helper functions, and the Streamlit HMI live in [`../codebase/`](../codebase).
 
 ## Features
 
 - Synchronized **Physical Conveyor Belt** and **Digital Twin** animations (0–10 m, AI camera checkpoint at 7 m)
-- Expandable **Inject Defect** control for all three fault classes (*Splice Open*, *Edge Cut*, *Center Cut*) with auto-halt on detection
+- Expandable **Inject Defect** menu (*Splice Open*, *Edge Cut*, *Center Cut*) with automatic halt on detection
+- Predictive Twin diagnostic strip showing **Splice ID**, simulated **Paris' Law crack growth (`da/dN`) & RUL**, **NCNN Offline Replay** mode (no fabricated latency), and **Safety Relay** status
+- Graceful image fallback if the external `splice.jpg.asset.json` asset URL is unreachable offline
 - Power supply interlock (`ON` / `OFF`), load profile switcher (*Low*, *Normal*, *High*, *No Load*), simulated temperature (`°C`) and sound (`dB`) meters
 - Live 8-stage **Process Block Diagram** and timestamped `info` / `edge` / `cloud` telemetry log feed
 
@@ -26,6 +28,6 @@ npm run dev   # or: bun run dev
 | `npm run test` | Run Vitest suite |
 | `npm run lint` | Run ESLint |
 
-## Note on External Asset Reference
+## Live Hosted Demo
 
-`src/assets/splice.jpg.asset.json` references a hosted asset path used for the *Splice Open* visual marker during simulation. For offline or standalone builds, replace it with a local image under `public/`.
+[https://trinetraa-predbelt.lovable.app/](https://trinetraa-predbelt.lovable.app/)

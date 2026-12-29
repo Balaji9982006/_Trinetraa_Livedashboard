@@ -1,5 +1,13 @@
-"""Background pipeline (one instance per process): DETECT -> LOCALIZE -> TRACK -> ASSESS -> TREND -> ACT.
-The Streamlit UI only reads get_state(); it never touches serial/camera/model directly."""
+"""Background pipeline (one instance per process):
+  DETECT -> LOCALIZE -> TRACK -> ASSESS -> TREND -> ACT.
+
+Two-stage false-positive defense against dusty iron-ore noise:
+  1. Vision detections are aggregated across an IR-indexed belt-pass window rather
+     than tripping on an isolated single video frame (e.g., falling ore or dust).
+  2. `ConsecutivePassGate` requires `config.STOP_CONFIRM_PASSES` consecutive CRITICAL
+     pass assessments before latching the software E-stop command.
+
+The Streamlit UI only reads `get_state()`; it never touches serial/camera/model directly."""
 import logging, threading, time
 from logging.handlers import RotatingFileHandler
 import config
@@ -8,7 +16,7 @@ from camera import CameraStream, synthetic_frame
 from yolo_detector import YoloDetector, draw_detections
 from telemetry import SerialReader, DemoGenerator
 from degradation import DegradationScorer, condition_of, stage_of
-from safety import SafetyMonitor, motor_state_of, switch_state_of
+from safety import ConsecutivePassGate, SafetyMonitor, motor_state_of, switch_state_of
 
 config.LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
 log = logging.getLogger("engine")
@@ -28,6 +36,7 @@ class Engine:
         self.demo = DemoGenerator()
         self.scorer = DegradationScorer()
         self.safety = SafetyMonitor()
+        self.stop_gate = ConsecutivePassGate(config.STOP_CONFIRM_PASSES)
         self.stop_latched, self.stop_sent = False, False
         self.last_infer = self.last_tel_log = 0.0
         self._apply_mode()
@@ -42,6 +51,7 @@ class Engine:
             self.window, self.window_frames = [], 0
             self.last_pass, self.last = None, None
             self.stop_latched = self.stop_sent = False
+            self.stop_gate.reset()
             self.safety.reset()
             live = self.mode == "LIVE"
             self.camera.set_enabled(live)
@@ -79,6 +89,7 @@ class Engine:
     def ack_stop(self):
         with self.lock:
             self.stop_latched = self.stop_sent = False
+            self.stop_gate.reset()
             self.db.log_event("INFO", "safety", "stop latch acknowledged by operator")
 
     # ---------- inputs ----------
@@ -173,9 +184,17 @@ class Engine:
         prev = self.last["condition"] if self.last else "NORMAL"
         with self.lock:
             self.last = res
-            if res["condition"] == "CRITICAL" and not self.stop_latched:
+            confirmed = self.stop_gate.update(res["condition"])
+            if confirmed and not self.stop_latched:
                 self.stop_latched = True
                 self._send_stop()
+            elif res["condition"] == "CRITICAL" and not self.stop_latched:
+                self.db.log_event(
+                    "WARN",
+                    "safety",
+                    f"CRITICAL pass awaiting confirmation ({self.stop_gate.streak}/{self.stop_gate.confirm_passes}) "
+                    "— single-pass transient dust/ore guard active",
+                )
         if res["condition"] != prev:
             self.db.log_event("WARN", "assess", f"condition {prev} -> {res['condition']} at pass {pc} (score {res['score']})")
 
@@ -222,5 +241,7 @@ class Engine:
                 "dets": list(self.dets), "det_err": self.det_err,
                 "last": dict(self.last) if self.last else None, "hist": list(self.scorer.hist),
                 "stop_latched": self.stop_latched, "stop_note": stop_note,
+                "stop_confirm_streak": self.stop_gate.streak,
+                "stop_confirm_required": self.stop_gate.confirm_passes,
                 "window_frames": self.window_frames, "last_pass_seen": self.last_pass,
             }

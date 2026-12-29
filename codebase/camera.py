@@ -1,4 +1,7 @@
-"""Camera thread with controlled frame rate + reconnect; synthetic frame for DEMO."""
+"""Camera acquisition thread with controlled frame rate, auto-reconnect, and DEMO frame.
+
+Stale frames (>3 s old) return `None` rather than silently recycling old images so
+dust occlusion, cable disconnect, or USB hangs never produce false-healthy passes."""
 import platform, threading, time
 import cv2, numpy as np
 import config

@@ -1,4 +1,8 @@
-"""YOLO object detector wrapper (Ultralytics, NCNN preferred). Failures are reported, never hidden."""
+"""YOLO object detector wrapper (Ultralytics, NCNN preferred on Raspberry Pi 4B).
+
+Stage 2 of the inspection pipeline: detects `healthy_belt`, `splice_open`, `edge_cut`,
+and `center_cut` per frame. Failures return `(None, error)` and are never hidden as
+healthy frames; `engine.py` marks passes lacking valid inference as unscored."""
 import threading
 import cv2
 import config

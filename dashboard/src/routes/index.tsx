@@ -28,6 +28,7 @@ function Index() {
   const [items, setItems] = useState<Item[]>([]);
   const [offset, setOffset] = useState(0);
   const [defect, setDefect] = useState(false);
+  const [spliceImgBroken, setSpliceImgBroken] = useState(false);
   const [temp, setTemp] = useState(28);
   const [sound, setSound] = useState(20);
   const [logs, setLogs] = useState<Log[]>([{ t: "", msg: "System initialized. Power is OFF.", kind: "info" }]);
@@ -132,6 +133,25 @@ function Index() {
   const soundPct = Math.min(100, sound);
   const tempState = temp > 75 ? "Critical" : temp > 55 ? "Warm" : "Normal";
   const soundState = sound > 85 ? "Abnormal" : sound > 65 ? "Elevated" : "Normal";
+  const activeFaultCount = items.filter((i) => i.defect).length;
+  // Illustrative analytical Paris' Law replay values (uncalibrated — browser simulation only)
+  const simCrackGrowth = defect ? "6.14e-6 mm/pass" : activeFaultCount > 0 ? "1.20e-6 mm/pass" : "0.00 (baseline)";
+  const simRulLabel = defect ? "HALTED (inspect J-01)" : activeFaultCount > 0 ? "Monitoring (sim)" : "— (healthy)";
+  const safetyRelayState = defect ? "LATCHED — E-STOP" : power && running ? "ARMED" : "STANDBY";
+
+  const renderSpliceIcon = (alt: string) =>
+    spliceImgBroken ? (
+      <span role="img" aria-label={alt} className="inline-flex h-8 w-6 items-center justify-center rounded border border-destructive/60 bg-destructive/15 text-sm font-bold text-destructive">
+        ⚡
+      </span>
+    ) : (
+      <img
+        src={spliceImg.url}
+        alt={alt}
+        className="h-8 w-6 rounded object-contain"
+        onError={() => setSpliceImgBroken(true)}
+      />
+    );
 
   const btn = "rounded-lg px-3 py-2.5 text-sm font-semibold transition disabled:opacity-40";
 
@@ -170,7 +190,7 @@ function Index() {
               >
                 {items.map((it) => (
                   <span key={it.id} className="absolute drop-shadow-lg" style={{ top: it.cut === "edge" ? "18%" : "50%", left: it.pos, fontSize: it.size, transform: "translateY(-80%) rotateX(-55deg)", transformOrigin: "bottom" }}>
-                    {it.splice ? <img src={spliceImg.url} alt="Broken splice" className="h-8 w-6 rounded object-contain" /> : it.defect ? "✂️" : "🪨"}
+                    {it.splice ? renderSpliceIcon("Broken splice") : it.defect ? "✂️" : "🪨"}
                   </span>
                 ))}
               </div>
@@ -197,7 +217,7 @@ function Index() {
                   >
                     {items.map((it) => (
                       <span key={it.id} style={{ top: it.cut === "edge" ? "18%" : "50%", left: it.pos, fontSize: it.size, transform: "translateY(-80%) rotateX(-55deg)", transformOrigin: "bottom" }} className={`absolute ${it.defect ? "neon-item-bad animate-pulse" : "neon-item"}`}>
-                        {it.splice ? <img src={spliceImg.url} alt="Broken splice (twin)" className="h-8 w-6 rounded object-contain" /> : it.defect ? "✂️" : "🪨"}
+                        {it.splice ? renderSpliceIcon("Broken splice (twin)") : it.defect ? "✂️" : "🪨"}
                       </span>
                     ))}
                   </div>
@@ -208,7 +228,14 @@ function Index() {
                 <div className="mt-3 grid grid-cols-3 gap-2 text-center font-mono text-[11px]">
                   <div className="neon-chip rounded p-1.5">Objects: {items.length}</div>
                   <div className="neon-chip rounded p-1.5">Speed: {running ? "1.0" : "0.0"} m/s</div>
-                  <div className={`rounded p-1.5 ${defect ? "neon-fault-chip" : "neon-chip"}`}>Faults: {items.filter((i) => i.defect).length}</div>
+                  <div className={`rounded p-1.5 ${defect ? "neon-fault-chip" : "neon-chip"}`}>Faults: {activeFaultCount}</div>
+                </div>
+                <div className="mt-2 grid grid-cols-2 gap-2 text-center font-mono text-[10px] sm:grid-cols-5">
+                  <div className="neon-chip rounded p-1.5">Splice ID: J-01</div>
+                  <div className="neon-chip rounded p-1.5">da/dN (sim): {simCrackGrowth}</div>
+                  <div className="neon-chip rounded p-1.5">RUL (sim): {simRulLabel}</div>
+                  <div className="neon-chip rounded p-1.5">NCNN: Offline Replay</div>
+                  <div className={`rounded p-1.5 ${defect ? "neon-fault-chip" : "neon-chip"}`}>Relay: {safetyRelayState}</div>
                 </div>
               </div>
             </div>
@@ -259,7 +286,7 @@ function Index() {
               {defectMenu && (
                 <div className="col-span-2 grid grid-cols-3 gap-2 rounded-lg border-l-4 border-warning bg-warning/10 p-2 animate-fade-in">
                   <button onClick={() => injectDefect("splice")} className={`${btn} inline-flex flex-col items-center gap-1 bg-card text-destructive ring-1 ring-destructive/40 hover:bg-destructive/10`}>
-                    <img src={spliceImg.url} alt="" className="h-8 w-6 rounded object-contain" /> Splice Open
+                    {renderSpliceIcon("")} Splice Open
                   </button>
                   <button onClick={() => injectDefect("edge")} className={`${btn} inline-flex flex-col items-center gap-1 bg-card text-destructive ring-1 ring-destructive/40 hover:bg-destructive/10`}>
                     <span className="text-2xl">↗✂️</span> Edge Cut

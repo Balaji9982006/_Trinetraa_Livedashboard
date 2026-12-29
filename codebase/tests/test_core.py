@@ -1,9 +1,15 @@
-import re, sys, pathlib
+import math, re, sys, pathlib
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import config
 from telemetry import parse_line, normalize
-from degradation import DegradationScorer, condition_of
+from degradation import (
+    DegradationScorer,
+    condition_of,
+    estimate_rul_passes,
+    paris_crack_growth_rate,
+)
+from safety import ConsecutivePassGate, SafetyMonitor
 
 
 def test_parse_errors():
@@ -48,3 +54,51 @@ def test_config_matches_ncnn_model_metadata():
         assert name in config.CLASS_WEIGHTS
         assert name in config.CLASS_SEVERITY
     assert config.YOLO_IMGSZ == 640
+
+
+def test_paris_crack_growth_rate_valid_and_invalid():
+    # da/dN = 1.2e-11 * (8.0 ** 3.0) m/cycle * 1000 mm/m = 6.144e-6 mm/cycle
+    rate = paris_crack_growth_rate(8.0, c=1.2e-11, m=3.0)
+    assert rate is not None and math.isclose(rate, 6.144e-6, rel_tol=1e-9)
+    assert paris_crack_growth_rate(0.0) is None
+    assert paris_crack_growth_rate(-5.0) is None
+    assert paris_crack_growth_rate(float("nan")) is None
+
+
+def test_estimate_rul_passes_behavior():
+    assert estimate_rul_passes(5.0, 25.0, 0.5) == 40
+    assert estimate_rul_passes(25.0, 25.0, 0.5) == 0
+    assert estimate_rul_passes(30.0, 25.0, 0.5) == 0
+    assert estimate_rul_passes(5.0, 25.0, 0.0) is None
+    assert estimate_rul_passes(5.0, 25.0, -0.2) is None
+    assert estimate_rul_passes(-1.0, 25.0, 0.5) is None
+
+
+def test_scorer_rul_helper_matches_defaults():
+    s = DegradationScorer()
+    res = s.estimate_crack_rul()
+    assert res["calibrated"] is False
+    assert res["growth_rate_mm_per_pass"] is not None
+    assert isinstance(res["remaining_passes"], int) and res["remaining_passes"] > 0
+
+
+def test_consecutive_pass_gate_rejects_single_pass_spike():
+    gate = ConsecutivePassGate(confirm_passes=2)
+    assert gate.update("CRITICAL") is False and gate.streak == 1
+    # A clean pass resets the transient dust/ore spike counter
+    assert gate.update("NORMAL") is False and gate.streak == 0
+    # Two consecutive CRITICAL passes confirm the E-stop latch
+    assert gate.update("CRITICAL") is False and gate.streak == 1
+    assert gate.update("CRITICAL") is True and gate.streak == 2
+    gate.reset()
+    assert gate.streak == 0
+
+
+def test_safety_monitor_heartbeat_timeout():
+    sm = SafetyMonitor()
+    assert sm.status(100.0) == ("NO DATA", None)
+    sm.beat(100.0)
+    state, age = sm.status(100.0 + config.HEARTBEAT_TIMEOUT_S - 0.5)
+    assert state == "HEALTHY" and age < config.HEARTBEAT_TIMEOUT_S
+    state, age = sm.status(100.0 + config.HEARTBEAT_TIMEOUT_S + 0.5)
+    assert state == "TIMEOUT" and age > config.HEARTBEAT_TIMEOUT_S

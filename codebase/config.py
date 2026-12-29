@@ -46,9 +46,19 @@ INFER_INTERVAL_S = 1.0            # controlled inference rate (Pi 4B)
 # ---- timing / safety
 STALE_AFTER_S = 3.0               # telemetry older than this => STALE
 HEARTBEAT_TIMEOUT_S = 5.0         # no telemetry for this long => COMMUNICATION FAULT
+STOP_CONFIRM_PASSES = 2           # consecutive CRITICAL passes required before E-stop latch (dust/ore guard)
 ENABLE_STOP_COMMAND = _b("ENABLE_STOP_COMMAND", "0")
 STOP_COMMAND_LINE = '{"cmd":"MOTOR_STOP"}'
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
+
+# ---- Paris' Law analytical defaults (PROTOTYPE / ILLUSTRATIVE ONLY — calibrate via material fatigue tests)
+PARIS_LAW_DEFAULTS = {
+    "c": 1.2e-11,                 # illustrative coefficient C (m/cycle per (MPa*sqrt(m))^m)
+    "m": 3.0,                     # illustrative exponent m
+    "delta_k": 8.0,               # illustrative stress-intensity range (MPa*sqrt(m))
+    "initial_crack_mm": 2.0,      # reference splice anomaly seed length (mm)
+    "critical_crack_mm": 25.0,    # prototype critical crack length threshold (mm)
+}
 
 # ---- storage / UI
 UI_REFRESH_S = 2

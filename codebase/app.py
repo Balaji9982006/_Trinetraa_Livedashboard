@@ -1,4 +1,7 @@
-"""SIH26008 dashboard (Streamlit). Run: streamlit run app.py --server.address 0.0.0.0 --server.port 8501"""
+"""SIH26008 PredBelt HMI (Streamlit). Read-only snapshot consumer of `engine.py`.
+
+Never opens serial/camera/model directly so multiple browser tabs cannot contend
+for hardware devices. Run: streamlit run app.py --server.address 0.0.0.0 --server.port 8501"""
 import hmac, os, platform, socket, json, datetime as dt
 import cv2, pandas as pd, plotly.graph_objects as go, streamlit as st
 from plotly.subplots import make_subplots

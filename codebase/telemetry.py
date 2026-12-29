@@ -1,4 +1,8 @@
-"""Telemetry parsing/validation, serial reader thread, and clearly-labelled DEMO generator."""
+"""Telemetry parsing/validation, serial reader thread, and clearly-labelled DEMO generator.
+
+Stage 1 / Stage 3 boundary validation: malformed lines, NaN, out-of-range readings,
+and explicit `"FAULT"` flags are converted to `(None, 'FAULT'/'N/A')` so broken mine
+sensors can never silently report normal operating conditions."""
 import json, math, random, threading, time
 import config
 
